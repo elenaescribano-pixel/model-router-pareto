@@ -61,6 +61,17 @@ uv run uvicorn app.main:app
 
 Open http://localhost:8000. With Docker: `docker compose up`.
 
+## Run the Interactive Streamlit Demo
+
+A Streamlit version of the dashboard replays the same recorded benchmark with no API key and no database. It has four tabs: the Pareto frontier, a cost-of-error simulator, a task and grader inspector, and the router calibration.
+
+```bash
+python -m pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+`requirements.txt` is the dependency list used to deploy this demo on Streamlit Community Cloud (Python 3.12).
+
 ## Run live models
 
 ```bash

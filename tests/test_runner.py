@@ -70,14 +70,19 @@ def test_chat_completions_client_sends_prompt_and_reads_usage():
         assert request.url.path == "/v1/chat/completions"
         assert request.headers["Authorization"] == "Bearer test-key"
         assert json.loads(request.content)["messages"][-1]["content"] == load_tasks()[0].prompt
-        return httpx.Response(200, json={
-            "choices": [{"message": {"content": "ANSWER: 1"}}],
-            "usage": {"prompt_tokens": 12, "completion_tokens": 3},
-        })
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "ANSWER: 1"}}],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 3},
+            },
+        )
 
     client = ChatCompletionsClient("http://model.test/v1/", "any", "test-key")
     client.http = httpx.Client(
-        base_url="http://model.test/v1/", headers=client.http.headers, transport=httpx.MockTransport(handler)
+        base_url="http://model.test/v1/",
+        headers=client.http.headers,
+        transport=httpx.MockTransport(handler),
     )
     done = client.complete(load_tasks()[0])
     assert (done.text, done.input_tokens, done.output_tokens) == ("ANSWER: 1", 12, 3)

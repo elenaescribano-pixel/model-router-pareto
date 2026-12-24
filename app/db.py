@@ -52,7 +52,9 @@ def make_engine(url: str) -> Engine:
         return create_engine(url, pool_pre_ping=True)
     options: dict[str, Any] = {"connect_args": {"check_same_thread": False}}
     if url in ("sqlite://", "sqlite:///:memory:"):
-        options["poolclass"] = StaticPool  # one shared connection, or each would see an empty database
+        options["poolclass"] = (
+            StaticPool  # one shared connection, or each would see an empty database
+        )
     return create_engine(url, **options)
 
 

@@ -120,7 +120,12 @@ def run_sql(query: str) -> list[tuple[Any, ...]]:
     try:
         connection.executescript(_fixture_script())
         connection.execute("PRAGMA query_only = ON")
-        allowed = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
+        allowed = {
+            sqlite3.SQLITE_SELECT,
+            sqlite3.SQLITE_READ,
+            sqlite3.SQLITE_FUNCTION,
+            sqlite3.SQLITE_RECURSIVE,
+        }
         connection.set_authorizer(
             lambda action, *_: sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY
         )
@@ -153,8 +158,10 @@ def grade_sql(output: str, rubric: dict[str, Any]) -> Grade:
     if _canonical(actual, ordered) == _canonical(expected, ordered):
         return Grade(True, 1.0, "Result set matches the reference query")
     return Grade(
-        False, 0.0, f"Wrong result set: expected {expected[:3]} ({len(expected)} rows), "
-        f"got {actual[:3]} ({len(actual)} rows)"
+        False,
+        0.0,
+        f"Wrong result set: expected {expected[:3]} ({len(expected)} rows), "
+        f"got {actual[:3]} ({len(actual)} rows)",
     )
 
 

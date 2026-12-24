@@ -11,7 +11,9 @@ from evals.dataset import Task
 from evals.graders import reference_output
 from evals.models import ModelSpec
 
-SYSTEM_PROMPT = "You are a precise enterprise assistant. Follow the requested output format exactly."
+SYSTEM_PROMPT = (
+    "You are a precise enterprise assistant. Follow the requested output format exactly."
+)
 MAX_OUTPUT_TOKENS = 512
 # Hosted models may reason before they answer, and that reasoning counts toward the limit.
 MAX_OUTPUT_TOKENS_REASONING = 8_000
@@ -43,24 +45,37 @@ class TransformersClient:
             self.device = "mps" if torch.backends.mps.is_available() else "cpu"
         dtype = torch.float32 if self.device == "cpu" else torch.float16
         self.tokenizer = AutoTokenizer.from_pretrained(spec.api_name)
-        self.model = AutoModelForCausalLM.from_pretrained(spec.api_name, dtype=dtype).to(self.device)
+        self.model = AutoModelForCausalLM.from_pretrained(spec.api_name, dtype=dtype).to(
+            self.device
+        )
         self._generate("Say ready.")  # warm up, so the first task does not pay for compilation
 
     def _generate(self, prompt: str) -> Completion:
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}]
-        text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ]
+        text = self.tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
         inputs = self.tokenizer(text, return_tensors="pt").to(self.device)
         started = time.perf_counter()
         with self.torch.inference_mode():
             generated = self.model.generate(
-                **inputs, max_new_tokens=MAX_OUTPUT_TOKENS, do_sample=False,
-                temperature=None, top_p=None, top_k=None,
+                **inputs,
+                max_new_tokens=MAX_OUTPUT_TOKENS,
+                do_sample=False,
+                temperature=None,
+                top_p=None,
+                top_k=None,
             )
         answer = generated[0][inputs["input_ids"].shape[1] :].tolist()
         latency_ms = (time.perf_counter() - started) * 1_000
         return Completion(
             self.tokenizer.decode(answer, skip_special_tokens=True).strip(),
-            int(inputs["input_ids"].shape[1]), len(answer), latency_ms,
+            int(inputs["input_ids"].shape[1]),
+            len(answer),
+            latency_ms,
         )
 
     def complete(self, task: Task) -> Completion:
@@ -86,7 +101,9 @@ class AnthropicClient:
         )
         latency_ms = (time.perf_counter() - started) * 1_000
         text = "".join(block.text for block in response.content if block.type == "text")
-        return Completion(text, response.usage.input_tokens, response.usage.output_tokens, latency_ms)
+        return Completion(
+            text, response.usage.input_tokens, response.usage.output_tokens, latency_ms
+        )
 
 
 class ChatCompletionsClient:
@@ -115,7 +132,9 @@ class ChatCompletionsClient:
         usage = body["usage"]
         return Completion(
             body["choices"][0]["message"]["content"] or "",
-            usage["prompt_tokens"], usage["completion_tokens"], latency_ms,
+            usage["prompt_tokens"],
+            usage["completion_tokens"],
+            latency_ms,
         )
 
 
@@ -136,7 +155,10 @@ class CeilingClient:
         input_tokens = round(len(SYSTEM_PROMPT + task.prompt) / self.CHARS_PER_TOKEN)
         output_tokens = round(len(text) / self.CHARS_PER_TOKEN) + self.REASONING_TOKENS
         return Completion(
-            text, input_tokens, output_tokens, self.FIRST_TOKEN_MS + self.MS_PER_TOKEN * output_tokens
+            text,
+            input_tokens,
+            output_tokens,
+            self.FIRST_TOKEN_MS + self.MS_PER_TOKEN * output_tokens,
         )
 
 
@@ -150,7 +172,9 @@ def build_client(spec: ModelSpec) -> Client:
         case "mistral":
             if not settings.mistral_api_key:
                 raise RuntimeError("Set MISTRAL_API_KEY to run this model")
-            return ChatCompletionsClient("https://api.mistral.ai/v1/", spec.api_name, settings.mistral_api_key)
+            return ChatCompletionsClient(
+                "https://api.mistral.ai/v1/", spec.api_name, settings.mistral_api_key
+            )
         case "openai_compatible":
             base_url = settings.openai_compatible_base_url.rstrip("/") + "/"
             return ChatCompletionsClient(base_url, settings.openai_compatible_model)

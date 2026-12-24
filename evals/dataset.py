@@ -27,4 +27,7 @@ def load_tasks(path: Path = EVAL_TASKS) -> list[Task]:
 
 
 def save_tasks(tasks: list[Task], path: Path) -> None:
-    path.write_text("".join(task.model_dump_json(exclude_defaults=True) + "\n" for task in tasks), encoding="utf-8")
+    path.write_text(
+        "".join(task.model_dump_json(exclude_defaults=True) + "\n" for task in tasks),
+        encoding="utf-8",
+    )

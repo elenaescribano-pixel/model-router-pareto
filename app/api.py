@@ -76,11 +76,18 @@ def summary(benchmark: BenchmarkDep) -> dict[str, Any]:
         low, high = wilson_interval(quality, len(rows))
         models.append(
             {
-                "id": spec.id, "label": spec.label, "tier": spec.tier, "provenance": spec.provenance,
-                "price_note": spec.price_note, "quality": quality,
-                "quality_low": round(low, 4), "quality_high": round(high, 4),
+                "id": spec.id,
+                "label": spec.label,
+                "tier": spec.tier,
+                "provenance": spec.provenance,
+                "price_note": spec.price_note,
+                "quality": quality,
+                "quality_low": round(low, 4),
+                "quality_high": round(high, 4),
                 "cost_per_1k": round(sum(row.cost_usd for row in rows) / len(rows) * 1_000, 4),
-                "p95_latency_ms": sorted(row.latency_ms for row in rows)[-(-95 * len(rows) // 100) - 1],
+                "p95_latency_ms": sorted(row.latency_ms for row in rows)[
+                    -(-95 * len(rows) // 100) - 1
+                ],
             }
         )
     trained = benchmark.router
@@ -101,8 +108,10 @@ def summary(benchmark: BenchmarkDep) -> dict[str, Any]:
         "error_cost": error_cost,
         "recommended_threshold": benchmark.recommended_threshold(error_cost),
         "router": {
-            "model": trained.name, "training_size": trained.training_size,
-            "training_pass_rate": trained.training_pass_rate, "scores": trained.scores,
+            "model": trained.name,
+            "training_size": trained.training_size,
+            "training_pass_rate": trained.training_pass_rate,
+            "scores": trained.scores,
             "benchmark_roc_auc": benchmark.router_holdout_auc(),
         },
     }
@@ -121,7 +130,9 @@ def sweep(benchmark: BenchmarkDep) -> list[dict[str, Any]]:
 
 @router.get("/simulate")
 def simulate(benchmark: BenchmarkDep, small_share: Share = 0.7) -> SimulationOut:
-    return SimulationOut(**{name: asdict(value) for name, value in benchmark.simulate(small_share).items()})
+    return SimulationOut(
+        **{name: asdict(value) for name, value in benchmark.simulate(small_share).items()}
+    )
 
 
 @router.get("/tasks")
@@ -137,7 +148,10 @@ def tasks(
             continue
         rows.append(
             {
-                "id": task.id, "category": task.category, "title": task.title, "prompt": task.prompt,
+                "id": task.id,
+                "category": task.category,
+                "title": task.title,
+                "prompt": task.prompt,
                 "confidence": round(benchmark.confidence[task.id], 3),
                 "small": small.model_dump() | {"cost_usd": small.cost_usd},
                 "frontier": frontier.model_dump() | {"cost_usd": frontier.cost_usd},

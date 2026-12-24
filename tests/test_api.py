@@ -20,13 +20,21 @@ def test_summary_discloses_assumed_frontier(client):
 def test_policies_follow_the_threshold(client):
     body = client.get("/api/policies", params={"threshold": 0}).json()
     assert [p["id"] for p in body["policies"]] == [
-        "always_frontier", "always_small", "heuristic", "ml_confidence"
+        "always_frontier",
+        "always_small",
+        "heuristic",
+        "ml_confidence",
     ]
     assert body["policies"][3]["metrics"]["small_share"] == 1
 
 
 @pytest.mark.parametrize(
-    "path", ["/api/policies?threshold=1.5", "/api/simulate?small_share=-0.1", "/api/simulate?small_share=x"]
+    "path",
+    [
+        "/api/policies?threshold=1.5",
+        "/api/simulate?small_share=-0.1",
+        "/api/simulate?small_share=x",
+    ],
 )
 def test_out_of_range_input_is_rejected(client, path):
     assert client.get(path).status_code == 422
@@ -50,7 +58,9 @@ def test_task_filters(client):
 
 
 def test_route_returns_a_decision_from_both_routers(client):
-    body = client.post("/api/route", json={"prompt": "Return the invoice number.", "threshold": 0}).json()
+    body = client.post(
+        "/api/route", json={"prompt": "Return the invoice number.", "threshold": 0}
+    ).json()
     assert body["ml_target"] == "qwen2.5-1.5b-local"
     assert 0 <= body["ml_confidence"] <= 1
     assert client.post("/api/route", json={"prompt": ""}).status_code == 422
@@ -73,8 +83,11 @@ def test_cors_allows_only_configured_origins(client):
 
 
 def test_cors_preflight(client):
-    headers = {"Origin": ALLOWED_ORIGIN, "Access-Control-Request-Method": "POST",
-               "Access-Control-Request-Headers": "Content-Type"}
+    headers = {
+        "Origin": ALLOWED_ORIGIN,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "Content-Type",
+    }
     response = client.options("/api/route", headers=headers)
     assert response.status_code == 200
     assert "POST" in response.headers["access-control-allow-methods"]

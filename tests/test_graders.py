@@ -30,8 +30,13 @@ def test_json_grader_checks_types_and_gives_partial_score():
 
 @pytest.mark.parametrize(
     ("output", "passed"),
-    [("ANSWER: Yes.", True), ("Thinking...\n**ANSWER: yes**", True), ("yes", False),
-     ("ANSWER: no", False), ("ANSWER: no\nANSWER: yes", True)],
+    [
+        ("ANSWER: Yes.", True),
+        ("Thinking...\n**ANSWER: yes**", True),
+        ("yes", False),
+        ("ANSWER: no", False),
+        ("ANSWER: no\nANSWER: yes", True),
+    ],
 )
 def test_answer_grader(output, passed):
     assert grade(output, {"type": "answer", "accepted": ["yes"]}).passed is passed
@@ -59,8 +64,12 @@ def test_sql_grader_checks_order_only_when_asked():
 
 @pytest.mark.parametrize(
     "query",
-    ["DROP TABLE customers", "DELETE FROM customers", "ATTACH DATABASE 'x.db' AS x",
-     "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n"],
+    [
+        "DROP TABLE customers",
+        "DELETE FROM customers",
+        "ATTACH DATABASE 'x.db' AS x",
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n",
+    ],
 )
 def test_model_sql_cannot_write_or_run_forever(query):
     import sqlite3

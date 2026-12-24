@@ -56,9 +56,7 @@ def weighted_percentile(values: Sequence[float], weights: Sequence[float], q: fl
 def pareto_optimal(points: Sequence[tuple[float, float]]) -> list[bool]:
     """Flag (cost, quality) points that no other point beats on one axis and matches on the other."""
     return [
-        not any(
-            c <= cost and q >= quality and (c < cost or q > quality) for c, q in points
-        )
+        not any(c <= cost and q >= quality and (c < cost or q > quality) for c, q in points)
         for cost, quality in points
     ]
 
@@ -69,7 +67,9 @@ def pick_frontier(available: set[str], configured: str = "") -> str:
         if configured not in available:
             raise ValueError(f"No recorded results for {configured}")
         return configured
-    options = [spec for spec in CATALOGUE.values() if spec.tier == "frontier" and spec.id in available]
+    options = [
+        spec for spec in CATALOGUE.values() if spec.tier == "frontier" and spec.id in available
+    ]
     if not options:
         raise ValueError("No frontier results recorded")
     return min(options, key=lambda spec: spec.provenance == "assumed").id
@@ -79,7 +79,12 @@ class Benchmark:
     """Recorded results for one small and one frontier model, plus the trained router."""
 
     def __init__(
-        self, tasks: list[Task], results: list[Result], small: str, router: Router, frontier: str = ""
+        self,
+        tasks: list[Task],
+        results: list[Result],
+        small: str,
+        router: Router,
+        frontier: str = "",
     ) -> None:
         self.tasks = tasks
         self.router = router
@@ -112,8 +117,12 @@ class Benchmark:
             weights += [w, 1 - w]
         low, high = wilson_interval(quality, n)
         return Metrics(
-            round(quality, 4), round(low, 4), round(high, 4), round(cost, 4),
-            round(weighted_percentile(latencies, weights, 0.95), 1), round(sum(small_weights) / n, 4),
+            round(quality, 4),
+            round(low, 4),
+            round(high, 4),
+            round(cost, 4),
+            round(weighted_percentile(latencies, weights, 0.95), 1),
+            round(sum(small_weights) / n, 4),
         )
 
     def ml_weights(self, threshold: float) -> list[float]:

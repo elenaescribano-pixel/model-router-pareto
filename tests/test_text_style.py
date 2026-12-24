@@ -7,7 +7,8 @@ SKIPPED = {".venv", ".git", ".pytest_cache", ".ruff_cache", "__pycache__"}
 
 def test_no_em_dashes():
     files = [
-        path for path in ROOT.rglob("*")
+        path
+        for path in ROOT.rglob("*")
         if path.suffix in SUFFIXES and not SKIPPED & set(path.relative_to(ROOT).parts)
     ]
     assert files

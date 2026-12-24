@@ -24,6 +24,14 @@ if __name__ == "__main__":
     from app.settings import get_settings
 
     settings = get_settings()
-    print(policy_table(Benchmark(
-        load_tasks(), replay(), settings.small_model, train_router(), settings.frontier_model
-    )))
+    print(
+        policy_table(
+            Benchmark(
+                load_tasks(),
+                replay(),
+                settings.small_model,
+                train_router(),
+                settings.frontier_model,
+            )
+        )
+    )

@@ -1,8 +1,8 @@
 """Benchmark runner.
 
-    python -m evals.runner                                 replay: re-grade the recorded outputs
-    python -m evals.runner --mode live --model <id>        call the model and record its outputs
-    python -m evals.runner --label-router                  label the router training set
+python -m evals.runner                                 replay: re-grade the recorded outputs
+python -m evals.runner --mode live --model <id>        call the model and record its outputs
+python -m evals.runner --label-router                  label the router training set
 """
 
 import argparse
@@ -37,7 +37,9 @@ class Result(BaseModel):
 
     @property
     def cost_usd(self) -> float:
-        return CATALOGUE[self.model_id].cost_usd(self.input_tokens, self.output_tokens, self.latency_ms)
+        return CATALOGUE[self.model_id].cost_usd(
+            self.input_tokens, self.output_tokens, self.latency_ms
+        )
 
 
 def run_tasks(tasks: Iterable[Task], model_id: str, client: Client) -> list[Result]:
@@ -47,13 +49,20 @@ def run_tasks(tasks: Iterable[Task], model_id: str, client: Client) -> list[Resu
         verdict = grade(done.text, task.rubric)
         results.append(
             Result(
-                task_id=task.id, model_id=model_id, output=done.text,
-                input_tokens=done.input_tokens, output_tokens=done.output_tokens,
+                task_id=task.id,
+                model_id=model_id,
+                output=done.text,
+                input_tokens=done.input_tokens,
+                output_tokens=done.output_tokens,
                 latency_ms=round(done.latency_ms, 1),
-                passed=verdict.passed, score=verdict.score, reason=verdict.reason,
+                passed=verdict.passed,
+                score=verdict.score,
+                reason=verdict.reason,
             )
         )
-        print(f"{task.id:<10} {'pass' if verdict.passed else 'FAIL'}  {done.latency_ms:7.0f} ms  {verdict.reason[:90]}")
+        print(
+            f"{task.id:<10} {'pass' if verdict.passed else 'FAIL'}  {done.latency_ms:7.0f} ms  {verdict.reason[:90]}"
+        )
     return results
 
 
@@ -100,11 +109,15 @@ def print_summary(results: list[Result]) -> None:
         rows = [result for result in results if result.model_id == model_id]
         passed = sum(row.passed for row in rows)
         cost = sum(row.cost_usd for row in rows) / len(rows) * 1_000
-        print(f"{CATALOGUE[model_id].label:<30} {passed}/{len(rows)} passed, {cost:.2f} USD per 1k requests")
+        print(
+            f"{CATALOGUE[model_id].label:<30} {passed}/{len(rows)} passed, {cost:.2f} USD per 1k requests"
+        )
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--mode", choices=["replay", "live"], default="replay")
     parser.add_argument("--model", choices=sorted(CATALOGUE), help="model to run in live mode")
     parser.add_argument("--label-router", action="store_true", help="label the router training set")

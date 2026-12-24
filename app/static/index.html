@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Router and Pareto Eval Harness</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="wrap top">
+  <h1>Which requests need the expensive model?</h1>
+  <p class="lead">Four routing policies, scored on 40 enterprise tasks for quality, cost and P95 latency.</p>
+  <p id="notice" class="notice" hidden></p>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="h-pareto">
+    <div class="head">
+      <h2 id="h-pareto">Quality against cost</h2>
+      <label class="control">ML router threshold <output id="threshold-value">0.50</output>
+        <input id="threshold" type="range" min="0" max="1" step="0.01" value="0.5">
+      </label>
+    </div>
+    <p class="note">Up and to the left is better. Bubble area is P95 latency. A prompt goes to the small model when the router's confidence is at or above the threshold.</p>
+    <div id="legend" class="legend"></div>
+    <div id="pareto" class="chart"></div>
+    <div class="scroll"><table id="policy-table"></table></div>
+    <p id="router-quality" class="note"></p>
+    <p id="economics" class="note"></p>
+  </section>
+
+  <section aria-labelledby="h-sim">
+    <div class="head">
+      <h2 id="h-sim">What if I route part of the traffic to the small model?</h2>
+      <label class="control">Share to small model <output id="share-value">70%</output>
+        <input id="share" type="range" min="0" max="100" step="5" value="70">
+      </label>
+    </div>
+    <p class="note">Same share, two ways to choose it: at random, or the requests the ML router is most confident about.</p>
+    <div class="scroll"><table id="sim-table"></table></div>
+    <p id="sim-text" class="note"></p>
+    <form id="scenario-form" class="inline">
+      <label for="scenario-name">Scenario name</label>
+      <input id="scenario-name" maxlength="80" required placeholder="Q3 budget case">
+      <button>Save scenario</button>
+    </form>
+    <ul id="scenarios" class="scenarios"></ul>
+  </section>
+
+  <section aria-labelledby="h-fail">
+    <div class="head">
+      <h2 id="h-fail">Where the small model fails</h2>
+      <div class="filters">
+        <label>Category <select id="category"><option value="">All</option></select></label>
+        <label><input id="only-failures" type="checkbox" checked> Failures only</label>
+      </div>
+    </div>
+    <div class="scroll"><table id="category-table"></table></div>
+    <div class="inspector">
+      <ul id="task-list" class="task-list" aria-label="Tasks"></ul>
+      <article id="task-detail" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-route">
+    <h2 id="h-route">Route a prompt</h2>
+    <p class="note">Shows where each router would send your text. No model is called.</p>
+    <form id="route-form">
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" rows="4" maxlength="8000" required>For each region, which product had the highest refund rate last quarter?</textarea>
+      <button>Route it</button>
+    </form>
+    <p id="route-result" role="status"></p>
+  </section>
+</main>
+<footer class="wrap note" id="footer"></footer>
+<div id="tooltip" class="tooltip" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

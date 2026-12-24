@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+      - run: uv run python -m evals.runner
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: router, POSTGRES_PASSWORD: ci, POSTGRES_DB: router }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://router:ci@localhost:5432/router
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked --extra postgres
+      - name: Seed and read back on PostgreSQL
+        run: |
+          uv run python -c "
+          from app.db import make_engine, read_benchmark, seed
+          from app.settings import get_settings
+          engine = make_engine(get_settings().database_url)
+          seed(engine); seed(engine)
+          tasks, results = read_benchmark(engine)
+          assert len(tasks) == 40 and results"
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t model-router .
+      - name: Container runs as non-root and becomes healthy
+        run: |
+          test "$(docker run --rm model-router id -u)" = 10001
+          docker run -d -p 8000:8000 model-router
+          curl --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/health

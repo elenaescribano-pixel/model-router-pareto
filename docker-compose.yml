@@ -1,0 +1,33 @@
+# docker compose up                      dashboard on SQLite
+# docker compose --profile postgres up   dashboard on PostgreSQL, port 8001
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["router-data:/data"]
+
+  app-postgres:
+    build: .
+    profiles: [postgres]
+    ports: ["127.0.0.1:8001:8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://router:${POSTGRES_PASSWORD:-local-only}@db:5432/router
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:17-alpine
+    profiles: [postgres]
+    environment:
+      POSTGRES_USER: router
+      POSTGRES_DB: router
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U router"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  router-data:
+  postgres-data:

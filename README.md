@@ -1,9 +1,22 @@
 # Model Router and Pareto Eval Harness
 
+[![CI](https://github.com/elenaescribano-pixel/model-router-pareto/actions/workflows/ci.yml/badge.svg)](https://github.com/elenaescribano-pixel/model-router-pareto/actions/workflows/ci.yml)
+
 Which requests need an expensive language model, and which can go to a small one?
 This project measures four routing policies on 40 enterprise tasks and shows the tradeoff between quality, cost and P95 latency.
 
 **Problem.** Sending every request to a frontier model is simple but costly. Sending everything to a small model is cheap until its mistakes reach a customer. A router only pays off if it can tell the two kinds of request apart, so this project tests whether it can.
+
+## My Role & Key Decisions
+
+Individual project by Elena Escribano Arranz. I designed the benchmark and the four routing policies, wrote the deterministic graders, the model adapters, the FastAPI and SQLModel service, the dashboard, the test suite and the CI workflow, and ran the small model locally to record its real answers.
+
+Key decisions:
+
+1. **Frame routing as a business tradeoff, not a model contest.** Each policy is compared on quality, cost per 1,000 requests and P95 latency, and the dashboard lets a reviewer change the confidence threshold to see where routing stops paying off.
+2. **Grade with code, not with another model.** SQL is executed on a read-only fixture database and compared by result set, and JSON is checked field by field, so every grade is reproducible.
+3. **Keep the router away from the test set.** The classifier trains on 140 separate tasks and model selection holds out whole templates, after an early version scored ROC AUC 0.92 in cross-validation but only 0.54 on the benchmark.
+4. **Label assumptions instead of hiding them.** The small model is measured; the frontier tier is an assumed ceiling (`frontier_is_assumed`), so its 100% pass rate is true by construction and the break-even figures are lower bounds until a live frontier run replaces it.
 
 ## Results
 
@@ -70,5 +83,51 @@ Other models: `claude-haiku-5-5`, `mistral-small`, `openai-compatible` (any loca
 - 40 tasks give wide intervals. Read differences of a few points as noise.
 - The ML router ranks benchmark tasks with a ROC AUC of 0.69, where 0.50 is chance. On held-out training templates it scores 0.38, so it needs real traffic before production use.
 - Laptop latency is not server latency, so compare P95 only between runs on similar hardware.
+
+## Directory Structure
+
+```text
+model-router-pareto/
+├── app/
+│   ├── main.py                 # Application factory: API, CORS and static dashboard
+│   ├── api.py                  # HTTP endpoints behind every dashboard number
+│   ├── db.py                   # SQLModel tables and access for SQLite and PostgreSQL
+│   ├── settings.py             # Runtime configuration from environment variables
+│   └── static/                 # Dashboard (HTML, CSS, JavaScript)
+├── router/
+│   ├── classifier.py           # ML confidence router (TF-IDF + classical classifier)
+│   ├── heuristic.py            # Hand-written complexity rules, fixed before seeing results
+│   └── engine.py               # Policy evaluation: quality, cost and latency
+├── evals/
+│   ├── runner.py               # Replay and live benchmark runner
+│   ├── graders.py              # Deterministic graders (SQL result sets, JSON fields)
+│   ├── clients.py              # One adapter per model provider
+│   ├── models.py               # Model catalogue and cost model
+│   ├── dataset.py              # Task schema and loading
+│   ├── training_tasks.py       # Generates the 140 separate router training tasks
+│   └── report.py               # Prints the README results table
+├── data/
+│   ├── eval_tasks.jsonl        # 40 benchmark tasks
+│   ├── benchmark_results.json  # Recorded outputs, timings and provenance
+│   ├── router_train_*.json*    # Router training tasks and small-model labels
+│   └── fixtures/shop.sql       # Read-only database used by the SQL grader
+├── tests/                      # pytest suite (graders, router, runner, API, docs, text style)
+├── docs/case_study.md          # One-page case study
+├── .github/workflows/ci.yml    # Lint, tests, replay benchmark, PostgreSQL and Docker checks
+├── Dockerfile                  # Non-root container image
+└── docker-compose.yml          # Local run with optional PostgreSQL
+```
+
+## Learnings & Tradeoffs
+
+- **Cross-validation can flatter a router.** Shared templates across folds made the classifier look strong (ROC AUC 0.92) until the benchmark exposed template memorisation (0.54). Holding out whole templates is now the default for model selection.
+- **Silent failures cost more than visible ones.** The small model wrote a plausible SQL query that silently dropped a customer, and read a European amount as a value 1,000 times smaller. Outputs that code can check are the safest place to start routing.
+- **An assumed ceiling is useful only if it is labelled.** Using reference answers for the frontier tier makes the comparison reproducible without an API key, but it sets an upper bound, so the README and case study state it explicitly.
+- **Small benchmarks give wide intervals.** With 40 tasks, differences of a few points are noise, so results are reported with 95% intervals and indicative language.
+- **Laptop latency is not server latency.** The measured small model ran on an Apple M2 laptop, so P95 should only be compared between runs on similar hardware.
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
 
 More detail: [one-page case study](docs/case_study.md).

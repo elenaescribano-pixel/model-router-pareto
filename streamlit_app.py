@@ -45,6 +45,118 @@ SHARE_PRESETS = (0.2, 0.5, 0.7)
 ALL = "All"
 
 
+# Shared portfolio theme: warm cream canvas, soft peach cards and a tangerine accent.
+THEME_CSS = """
+<style>
+:root {
+  --theme-canvas: #FFFBF5;
+  --theme-card: #FFF3E6;
+  --theme-border: #F3E8DC;
+  --theme-ink: #231F20;
+  --theme-accent: #F97316;
+  --theme-highlight: #FFF0E5;
+}
+[data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+  background-color: var(--theme-canvas);
+  color: var(--theme-ink);
+}
+[data-testid="stSidebar"] {
+  background-color: var(--theme-card);
+}
+.theme-pill {
+  display: inline-block;
+  margin: 0 0 0.6rem 0;
+  padding: 0.25rem 0.85rem;
+  border-radius: 999px;
+  background: var(--theme-highlight);
+  border: 1px solid #FBD3B5;
+  color: #C2410C;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+[data-testid="stMetric"] {
+  background: var(--theme-card);
+  border: 1px solid var(--theme-border);
+  border-radius: 14px;
+  padding: 0.9rem 1.1rem;
+  box-shadow: 0 1px 2px rgba(249, 115, 22, 0.06);
+}
+[data-testid="stMetricValue"] {
+  color: var(--theme-ink);
+}
+[data-testid="stAlertContainer"] {
+  background: var(--theme-highlight);
+  border: 1px solid #FBD3B5;
+  border-radius: 999px;
+  color: var(--theme-ink);
+}
+[data-testid="stTabs"] [role="tablist"] {
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--theme-border);
+}
+[data-testid="stTab"] {
+  border-radius: 999px 999px 0 0;
+  padding: 0.35rem 0.95rem;
+  color: var(--theme-ink);
+}
+[data-testid="stTab"]:hover {
+  background: var(--theme-highlight);
+  color: #C2410C;
+}
+[data-testid="stTab"][aria-selected="true"] {
+  background: var(--theme-highlight);
+  color: #C2410C;
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--theme-accent);
+}
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+  border: 1px solid var(--theme-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+[data-testid="stButton"] button {
+  border-radius: 14px;
+  border: 1px solid #FBD3B5;
+  background: var(--theme-card);
+  color: var(--theme-ink);
+}
+[data-testid="stButton"] button:hover {
+  border-color: var(--theme-accent);
+  color: #C2410C;
+  background: var(--theme-highlight);
+}
+[data-testid="stCode"], [data-testid="stCode"] pre {
+  border-radius: 14px;
+}
+[data-testid="stMarkdownContainer"] a,
+[data-testid="stMarkdownContainer"] a:visited {
+  color: #C2410C;
+  text-decoration-color: #FDBA8C;
+}
+</style>
+"""
+
+# Chart colours: the ML router carries the tangerine signature, the other policies stay warm neutrals.
+CHART_BACKGROUND = "#FFFBF5"
+CHART_GRID = "#F3E8DC"
+ML_ROUTER_COLOR = "#F97316"
+POLICY_CHART_COLORS = {
+    "Always Frontier": "#A8958A",
+    "Always Small": "#D9B99B",
+    "Heuristic Router": "#8C6A55",
+    "ML Confidence Router": ML_ROUTER_COLOR,
+}
+
+
+def policy_chart_color(label: str) -> str:
+    """Colour for one policy label in the Pareto chart (labels may carry a suffix)."""
+    for prefix, colour in POLICY_CHART_COLORS.items():
+        if label.startswith(prefix):
+            return colour
+    return POLICY_CHART_COLORS["Always Frontier"]
+
+
 def load_benchmark() -> Benchmark:
     """Same inputs as the API: tasks, re-graded replay, configured models and the trained router."""
     settings = Settings(_env_file=None)
@@ -283,6 +395,11 @@ def _render() -> None:
     assumed = frontier_is_assumed(benchmark)
     n_tasks = len(benchmark.tasks)
 
+    st.markdown(THEME_CSS, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="theme-pill">&#10022; Portfolio demo &#183; Model routing lab</div>',
+        unsafe_allow_html=True,
+    )
     st.info(BANNER)
     st.title("Model Router and Pareto Eval Harness")
     st.markdown(
@@ -360,12 +477,22 @@ def _render() -> None:
                     scale=alt.Scale(zero=False, padding=30),
                 ),
                 size=alt.Size("P95 latency (s):Q", title="P95 latency (s)"),
-                color=alt.Color("Policy:N", title="Policy"),
+                color=alt.Color(
+                    "Policy:N",
+                    title="Policy",
+                    scale=alt.Scale(
+                        domain=list(points["Policy"]),
+                        range=[policy_chart_color(label) for label in points["Policy"]],
+                    ),
+                ),
                 tooltip=list(points.columns),
             )
             .properties(
                 height=420, title="Quality vs cost per 1k requests (up and to the left is better)"
             )
+            .configure(background=CHART_BACKGROUND)
+            .configure_view(stroke=CHART_GRID)
+            .configure_axis(gridColor=CHART_GRID, domainColor=CHART_GRID)
             .interactive()
         )
         st.altair_chart(chart, width="stretch")

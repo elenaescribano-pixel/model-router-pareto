@@ -1,6 +1,9 @@
 # Model Router and Pareto Eval Harness
 
 [![CI](https://github.com/elenaescribano-pixel/model-router-pareto/actions/workflows/ci.yml/badge.svg)](https://github.com/elenaescribano-pixel/model-router-pareto/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F97316)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-F97316)](.python-version)
+[![Demo: Streamlit](https://img.shields.io/badge/demo-Streamlit-F97316)](#run-the-interactive-streamlit-demo)
 
 Which requests need an expensive language model, and which can go to a small one?
 This project measures four routing policies on 40 enterprise tasks and shows the tradeoff between quality, cost and P95 latency.
